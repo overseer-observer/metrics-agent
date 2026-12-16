@@ -105,6 +105,13 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 		die "failed to create the user $USER_NAME"
 fi
 
+# nvidia-smi opens /dev/nvidia*, usually root:video or root:render.
+# A host without those groups has no GPU; skipping is normal. Re-run on upgrade.
+for g in video render; do
+	grep -q "^$g:" /etc/group || continue
+	usermod -a -G "$g" "$USER_NAME" || die "failed to add $USER_NAME to $g"
+done
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -154,7 +161,7 @@ ExecStart=$BINARY --config $CONFIG
 Restart=always
 RestartSec=10
 
-# Hardening: the agent only needs to read /proc and write to the buffer.
+# Hardening: the agent reads /proc and /sys, and writes only to the buffer.
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict

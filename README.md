@@ -9,9 +9,11 @@ same build serves any service that speaks the agent protocol.
 
 ## What it collects
 
-Every tick the agent reads `/proc` and calls `statfs(2)`:
+Every tick the agent reads `/proc` and `/sys`, and calls `statfs(2)`:
 
 - **CPU** — core count and user / system / iowait / steal / idle shares over the interval
+- **CPU temperature** — one Celsius value when a sensor exists: Intel package, AMD Tctl, the `x86_pkg_temp` zone, or the hottest core. No sensor (a VPS, a container) omits the field. Zero is not sent in its place
+- **GPU temperature** — one Celsius value per card. NVIDIA via `nvidia-smi` (the service user is added to `video` and `render` when those groups exist), AMD via the `amdgpu` hwmon `edge` sensor. No card omits the list
 - **Load average** — 1, 5 and 15 minutes
 - **Memory** — total, free, available, buffers, cached, shmem (bytes)
 - **Swap** — total, used, and in/out paging rates
@@ -23,6 +25,7 @@ Pseudo filesystems (`proc`, `sysfs`, `tmpfs`, `overlay`, …) are skipped, and n
 At most 32 mount points are reported, largest first.
 
 No process list, no command lines, no file contents, no user data — only the counters above.
+A missing temperature is not an error and does not drop the rest of the sample.
 
 ## How it behaves
 

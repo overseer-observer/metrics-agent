@@ -38,6 +38,9 @@ type Collector struct {
 
 	maxFilesystems int
 
+	// gpuQuery is replaced in tests. nil skips NVIDIA and still reads amdgpu from sysfs.
+	gpuQuery gpuQueryFunc
+
 	prev   *counters
 	logged map[string]bool
 
@@ -67,7 +70,7 @@ type cpuTimes struct {
 
 // New creates a collector that reads the real filesystem.
 func New(log *slog.Logger) *Collector {
-	return &Collector{
+	c := &Collector{
 		log:            log,
 		root:           "/",
 		statfs:         statfs,
@@ -77,6 +80,8 @@ func New(log *slog.Logger) *Collector {
 		maxFilesystems: DefaultMaxFilesystems,
 		logged:         make(map[string]bool),
 	}
+	c.gpuQuery = queryNvidiaSMI
+	return c
 }
 
 // Host returns the immutable machine characteristics.
@@ -140,6 +145,8 @@ func (c *Collector) Collect(ctx context.Context) *Sample {
 	s.Mem, s.Swap = c.memory()
 	s.Swap.InRate, s.Swap.OutRate = swapRates(prev, cur, elapsed)
 	s.FS = c.filesystems(ctx)
+	s.CPUTemp = c.cpuTemp()
+	s.GPU = c.gpus(ctx)
 	return s
 }
 

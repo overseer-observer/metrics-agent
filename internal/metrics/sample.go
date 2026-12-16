@@ -49,13 +49,23 @@ type Filesystem struct {
 	InodesUsed  uint64 `json:"inodes_used"`
 }
 
+// GPU is one graphics card. ID is an NVIDIA UUID or a PCI slot.
+type GPU struct {
+	Index int     `json:"index"`
+	ID    string  `json:"id"`
+	Name  string  `json:"name"`
+	Temp  float64 `json:"temp"`
+}
+
 // Sample is a single measurement.
 type Sample struct {
-	TS     int64        `json:"ts"`
-	Uptime uint64       `json:"uptime"`
-	CPU    CPU          `json:"cpu"`
-	LA     [3]float64   `json:"la"`
-	Mem    Mem          `json:"mem"`
-	Swap   Swap         `json:"swap"`
-	FS     []Filesystem `json:"fs"`
+	TS      int64        `json:"ts"`
+	Uptime  uint64       `json:"uptime"`
+	CPU     CPU          `json:"cpu"`
+	LA      [3]float64   `json:"la"`
+	Mem     Mem          `json:"mem"`
+	Swap    Swap         `json:"swap"`
+	FS      []Filesystem `json:"fs"`
+	CPUTemp *float64     `json:"cpu_temp,omitempty"`
+	GPU     []GPU        `json:"gpu,omitempty"`
 }
